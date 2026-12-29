@@ -8,7 +8,9 @@ const cc = path.join(os.homedir(), '.claude'), dir = path.join(cc, 'progress-bar
 const target = path.join(dir, 'bar.js'), me = target.replace(/\\/g, '/'), MARK = 'progress-bar/bar.js';
 const settingsFile = path.join(cc, 'settings.json'), memoryFile = path.join(cc, 'CLAUDE.md');
 const savedFile = path.join(dir, 'previous.json'), FLAG = 'CLAUDE_CODE_ENABLE_TODO_TOOLS';
-const NOTE = '## Live progress bar\nFor work with 2 or more steps, create one task per step with TaskCreate before starting. Mark a task in_progress when it starts and completed only when it is really finished. Keep task titles short.\n';
+const HEAD = '## Live progress bar\n';
+const OLD_NOTE = HEAD + 'For work with 2 or more steps, create one task per step with TaskCreate before starting. Mark a task in_progress when it starts and completed only when it is really finished. Keep task titles short.\n';
+const NOTE = HEAD + 'For work with 2 or more steps, create the tasks with TaskCreate before starting. Make each task small: split any part that has several stages (for example write, test, review, commit) into one task per stage. Update a task as soon as its state changes: in_progress when it starts, completed only when it is really finished. Keep task titles short.\n';
 const log = id => path.join(dir, 'log-' + String(id).replace(/[^\w-]/g, '') + '.jsonl');
 const read = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
 const mode = process.argv[2];
@@ -49,8 +51,9 @@ function install() {
   };
   add('TaskCreated'); add('PostToolUse', 'TaskUpdate');
   saveSettings(s);
-  const old = read(memoryFile);
-  if (!old.includes('## Live progress bar')) fs.writeFileSync(memoryFile, old + (old ? '\n\n' : '') + NOTE);
+  let old = read(memoryFile);
+  if (old.includes(OLD_NOTE)) fs.writeFileSync(memoryFile, old = old.replace(OLD_NOTE, NOTE));
+  if (!old.includes(HEAD)) fs.writeFileSync(memoryFile, old + (old ? '\n\n' : '') + NOTE);
   console.log('OK: progress-bar installed. Close Claude Code and open it again.');
 }
 
@@ -64,8 +67,10 @@ function uninstall() {
   dropHooks(s);
   if (s.env && !saved.flag) { delete s.env[FLAG]; if (!Object.keys(s.env).length) delete s.env; }
   saveSettings(s);
-  const m = read(memoryFile);
-  if (m.includes(NOTE)) fs.writeFileSync(memoryFile, m.replace('\n\n' + NOTE, '').replace(NOTE, ''));
+  for (const note of [NOTE, OLD_NOTE]) {
+    const m = read(memoryFile);
+    if (m.includes(note)) fs.writeFileSync(memoryFile, m.replace('\n\n' + note, '').replace(note, ''));
+  }
   for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : [])
     if (/^(log-[\w-]*\.jsonl|bar\.js|previous\.json)$/.test(f)) fs.unlinkSync(path.join(dir, f));
   console.log('OK: progress-bar removed. Close Claude Code and open it again.');
@@ -98,9 +103,11 @@ function draw(all, done) {
     }
     console.log(s);
   }
-  const room = Math.max(10, Math.min(50, (Number(process.env.COLUMNS) || 120) - W - 20));
+  const room = Math.max(10, Math.min(50, (Number(process.env.COLUMNS) || 120) - W - 28));
   const clean = t => String(t).replace(/[\x00-\x1f\x7f-\x9f]/g, ' ').slice(0, room);
-  const text = !total ? 'waiting for the steps' : Math.floor(done * 100 / total) + '%  ' + done + '/' + total + '  ' + (party ? 'done!' : clean(now.name));
+  // Time already spent on the current step. Never a guess of the time left.
+  const spent = t => t.st === 'in_progress' && t.at ? '  ' + Math.max(0, Math.floor((Date.now() - t.at) / 60000)) + ' min' : '';
+  const text = !total ? 'waiting for the steps' : Math.floor(done * 100 / total) + '%  ' + done + '/' + total + '  ' + (party ? 'done!' : clean(now.name) + spent(now));
   console.log(bg(ORANGE) + '\u00a0'.repeat(full) + bg(TRACK) + '\u00a0'.repeat(W - full) + END + ' ' + fg(ORANGE) + text + END);
 }
 
@@ -113,6 +120,7 @@ const listen = () => process.stdin.on('data', d => input += d).on('end', () => {
       const e = j.hook_event_name === 'TaskCreated'
         ? { id: String(j.task_id), name: j.task_subject, st: 'pending' }
         : { id: String(t.taskId), name: t.subject, st: t.status };
+      e.at = Date.now();
       fs.appendFileSync(log(j.session_id), JSON.stringify(e) + '\n');
       return;
     }
@@ -126,7 +134,8 @@ const listen = () => process.stdin.on('data', d => input += d).on('end', () => {
       if (!cur && e.st === 'pending' && tasks.size && [...tasks.values()].every(t => t.st === 'completed')) tasks = new Map();
       if (e.st === 'deleted') { tasks.delete(e.id); continue; }
       if (!cur && e.st !== 'pending') continue;
-      tasks.set(e.id, { name: e.name || cur.name, st: e.st || cur.st });
+      const st = e.st || cur.st;
+      tasks.set(e.id, { name: e.name || cur.name, st, at: cur && cur.st === st ? cur.at : e.at });
     }
     const all = [...tasks.values()], done = all.filter(t => t.st === 'completed').length;
     draw(all, done);

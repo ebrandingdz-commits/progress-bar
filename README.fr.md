@@ -34,7 +34,7 @@ Votre ancienne barre d'état revient.
 - `~/.claude/CLAUDE.md` : une courte section qui demande à Claude de lister ses étapes d'abord.
 - `~/.claude/progress-bar/` : le script et son journal, qui contient les titres des étapes.
 
-Le pourcentage est le nombre d'étapes terminées sur le total, pas une estimation de durée. Rien n'est envoyé sur le réseau. Dessiner la barre ne consomme aucun token ; tenir la liste des étapes en consomme un peu.
+Le pourcentage est le nombre d'étapes terminées sur le total, pas une estimation de durée. Les minutes affichées à côté d'une étape sont le temps déjà passé dessus. Rien n'est envoyé sur le réseau. Dessiner la barre ne consomme aucun token ; tenir la liste des étapes en consomme un peu.
 
 ## Licence
 

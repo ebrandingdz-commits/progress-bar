@@ -1,6 +1,6 @@
 {
   "name": "progress-bar",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A live progress bar for Claude Code, with a small rabbit that hops along it",
   "bin": { "progress-bar": "bar.js" },
   "files": ["bar.js"],

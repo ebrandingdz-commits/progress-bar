@@ -34,7 +34,7 @@ This brings back the status line you had before.
 - Two hooks note when a step is created, started or finished.
 - The status line reads those notes and draws the bar, once a second.
 
-The percentage is finished steps divided by all steps. It is not a time estimate.
+The percentage is finished steps divided by all steps. It is not a time estimate. The minutes shown beside a step are the time already spent on it.
 
 ## What it changes on your computer
 
