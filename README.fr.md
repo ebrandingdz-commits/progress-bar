@@ -20,6 +20,12 @@ Fermez Claude Code puis rouvrez-le. Si vous avez déjà une barre d'état (statu
 npx github:ebrandingdz-commits/progress-bar install --replace
 ```
 
+Vous pouvez aussi l'ajouter comme skill, puis demander à Claude d'installer la barre :
+
+```
+npx skills add ebrandingdz-commits/progress-bar
+```
+
 ## Désinstallation
 
 ```

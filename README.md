@@ -20,6 +20,12 @@ Close Claude Code and open it again. If you already have a status line, the inst
 npx github:ebrandingdz-commits/progress-bar install --replace
 ```
 
+You can also add it as a skill, then ask Claude to install the bar for you:
+
+```
+npx skills add ebrandingdz-commits/progress-bar
+```
+
 ## Remove
 
 ```

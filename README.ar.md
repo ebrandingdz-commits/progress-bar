@@ -30,6 +30,16 @@ npx github:ebrandingdz-commits/progress-bar install --replace
 
 <div dir="rtl">
 
+يمكنك أيضًا إضافته كمهارة (skill)، ثم اطلب من Claude أن يثبّت الشريط:
+
+</div>
+
+```
+npx skills add ebrandingdz-commits/progress-bar
+```
+
+<div dir="rtl">
+
 ## الإزالة
 
 </div>
